@@ -1,0 +1,15 @@
+{
+  "name": "larva",
+  "version": "0.1.0",
+  "description": "MIDI over MQTT for Arduino-compatible devices.",
+  "keywords": ["midi", "mqtt", "esp32"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/grantler-instruments/larva.git"
+  },
+  "frameworks": "arduino",
+  "platforms": "*",
+  "dependencies": {
+    "256dpi/MQTT": "*"
+  }
+}

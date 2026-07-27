@@ -1,7 +1,9 @@
-# Grantler MQTT MIDI for Arduino
+# larva
 
-An Arduino MIDI-first client for this repository's MQTT MIDI protocol. It
-subscribes to `{prefix}/in/...` and publishes device events on `{prefix}/out/...`.
+> **Status:** Untested and still very much a work in progress.
+
+An Arduino MIDI-first client for MQTT MIDI. It subscribes to `{prefix}/in/...`
+and publishes device events on `{prefix}/out/...`.
 
 ## ESP32 / ESP8266
 

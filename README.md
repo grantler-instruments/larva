@@ -134,13 +134,14 @@ The API matches the Arduino class, using `uint8_t` in place of `byte`. Differenc
 - Incoming messages arrive on the esp-mqtt task and are queued. Callbacks run
   on whichever task calls `loop()`.
 
-See `examples/esp-idf` (`idf.py menuconfig` to set Wi-Fi and broker, then
+See `examples_idf/client` (`idf.py menuconfig` to set Wi-Fi and broker, then
 `idf.py build flash monitor`).
 
 ## Examples
 
-- `examples/esp-idf` — native ESP-IDF project: log inbound notes, toggle a note every second.
 - `examples/client` — subscribe to incoming MIDI and log note-ons.
+- `examples_idf/client` — pure ESP-IDF port (no Arduino): log inbound notes,
+  toggle a note every second.
 - `examples/sensor` — read a potentiometer (CC) and a button (note on/off),
   publish on `{prefix}/out/...`.
 

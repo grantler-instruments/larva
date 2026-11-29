@@ -4,6 +4,7 @@ url: https://github.com/grantler-instruments/larva
 files:
   exclude:
     - "examples/**/*"
+    - "examples_idf/**/*"
     - "test/**/*"
     - ".github/**/*"
 dependencies:

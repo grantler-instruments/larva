@@ -1,8 +1,9 @@
 .arduino-build/
 test/native/build/
 .DS_Store
-examples/esp-idf/build/
-examples/esp-idf/sdkconfig
-examples/esp-idf/sdkconfig.old
-examples/esp-idf/managed_components/
-examples/esp-idf/dependencies.lock
+# ESP-IDF examples: build output, component manager downloads, per-target files
+examples_idf/**/build/
+examples_idf/**/managed_components/
+examples_idf/**/dependencies.lock
+examples_idf/**/sdkconfig
+examples_idf/**/sdkconfig.old

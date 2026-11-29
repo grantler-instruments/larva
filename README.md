@@ -41,6 +41,56 @@ void loop() {
 and dispatches incoming MIDI callbacks. User callbacks are invoked after the
 MQTT client loop so calling `send*` inside a callback is safe.
 
+## ESP-IDF (native, no Arduino core)
+
+The repository root is also an ESP-IDF component (IDF 5.0+) with a backend
+built on `esp-mqtt`. Add it to your project's `main/idf_component.yml`:
+
+```yaml
+dependencies:
+  larva:
+    git: https://github.com/grantler-instruments/larva.git
+```
+
+Or clone it into your project's `components/` directory. Then:
+
+```cpp
+#include "MqttMidiIdf.h"
+
+static MqttMidi midi;
+
+extern "C" void app_main() {
+  // Start Wi-Fi/Ethernet yourself first (esp_netif, example_connect(), ...).
+  MqttMidiConfig config;
+  config.brokerHost = "192.168.1.10";
+  config.topicPrefix = "remote";
+  midi.setHandleNoteOn([](uint8_t ch, uint8_t note, uint8_t vel) { /* ... */ });
+  midi.begin(config);
+
+  while (true) {
+    midi.loop();  // dispatches callbacks on this task
+    vTaskDelay(pdMS_TO_TICKS(5));
+  }
+}
+```
+
+The API matches the Arduino class, using `uint8_t` in place of `byte`. Differences:
+
+- `MqttMidiConfig` has no Wi-Fi fields. Your app brings up the network.
+- esp-mqtt reconnects to the broker on its own.
+- Incoming messages arrive on the esp-mqtt task and are queued. Callbacks run
+  on whichever task calls `loop()`.
+
+See `examples/esp-idf` (`idf.py menuconfig` to set Wi-Fi and broker, then
+`idf.py build flash monitor`).
+
+## Examples
+
+- `examples/esp-idf` — native ESP-IDF project: log inbound notes, toggle a note every second.
+- `examples/client` — subscribe to incoming MIDI and log note-ons.
+- `examples/sensor` — read a potentiometer (CC) and a button (note on/off),
+  publish on `{prefix}/out/...`.
+
 ## Supported messages
 
 - Note on/off, control change, program change

@@ -1,0 +1,3 @@
+# Set Wi-Fi credentials via `idf.py menuconfig` -> Example Connection Configuration.
+CONFIG_EXAMPLE_CONNECT_WIFI=y
+CONFIG_EXAMPLE_CONNECT_ETHERNET=n

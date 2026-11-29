@@ -4,6 +4,8 @@
 #include <Client.h>
 #include <MQTT.h>
 
+#include "MqttMidiProtocol.h"
+
 #if defined(ESP32)
 #include <WiFi.h>
 #define MQTT_MIDI_HAS_WIFI_STATION 1
@@ -61,15 +63,8 @@ class MqttMidi {
   void setHandleDisconnect(void (*callback)());
 
  private:
-  enum class EventType : uint8_t { NoteOn, NoteOff, ControlChange, ProgramChange, PitchBend, Clock, Start, Stop, Continue };
-  struct Event {
-    EventType type;
-    byte channel;
-    byte first;
-    int value;
-  };
-
   static constexpr size_t kQueueCapacity = 16;
+  static constexpr size_t kTopicBufferSize = 192;
   static constexpr uint32_t kReconnectIntervalMs = 5000;
 
 #if MQTT_MIDI_HAS_WIFI_STATION
@@ -81,7 +76,7 @@ class MqttMidi {
   bool hasConfig_ = false;
   bool previouslyConnected_ = false;
   uint32_t lastConnectAttemptMs_ = 0;
-  Event queue_[kQueueCapacity];
+  mqtt_midi::InboundEvent queue_[kQueueCapacity];
   size_t queueHead_ = 0;
   size_t queueSize_ = 0;
 
@@ -103,9 +98,6 @@ class MqttMidi {
   bool publish(const char *kind, byte channel, int first, const uint8_t *payload, size_t payloadLength);
   bool publishSystem(const char *kind);
   void handleMqttMessage(char topic[], char bytes[], int length);
-  void enqueue(Event event);
+  void enqueue(const mqtt_midi::InboundEvent &event);
   void dispatchQueuedEvents();
-  bool parseTopic(const char *topic, Event &event) const;
-  static bool validChannel(byte channel);
-  static bool validSevenBit(byte value);
 };

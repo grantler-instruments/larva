@@ -1,0 +1,15 @@
+menu "larva example"
+
+config LARVA_BROKER_HOST
+    string "MQTT broker host"
+    default "192.168.1.10"
+
+config LARVA_BROKER_PORT
+    int "MQTT broker port"
+    default 1883
+
+config LARVA_TOPIC_PREFIX
+    string "Topic prefix"
+    default "larva"
+
+endmenu

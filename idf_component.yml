@@ -1,0 +1,15 @@
+version: "0.1.0"
+description: MIDI over MQTT for ESP-IDF (native esp-mqtt backend).
+url: https://github.com/grantler-instruments/larva
+files:
+  exclude:
+    - "examples/**/*"
+    - "test/**/*"
+    - ".github/**/*"
+dependencies:
+  idf: ">=5.0"
+  # esp-mqtt moved out of the IDF tree into the component registry in IDF 6.
+  espressif/mqtt:
+    version: "*"
+    rules:
+      - if: "idf_version >=6.0"

@@ -41,6 +41,58 @@ void loop() {
 and dispatches incoming MIDI callbacks. User callbacks are invoked after the
 MQTT client loop so calling `send*` inside a callback is safe.
 
+### Configure over serial
+
+Instead of hard-coding credentials, use `MqttMidiSettings` to store them in
+flash (NVS on ESP32, EEPROM on ESP8266) and set them from the serial monitor:
+
+```cpp
+#include <MqttMidi.h>
+#include <MqttMidiSettings.h>
+
+MqttMidi MIDI;
+MqttMidiSettings settings;
+
+void setup() {
+  Serial.begin(115200);
+  if (settings.load() && settings.complete()) {
+    MIDI.begin(settings.config());
+  } else {
+    settings.printHelp(Serial);
+  }
+}
+
+void loop() {
+  settings.handleSerial(Serial);
+  MIDI.loop();
+}
+```
+
+Send one command per line (newline line ending), then `save`, which stores the settings and restarts:
+
+```
+ssid studio-wifi
+pass wifi-password
+host 192.168.1.10
+port 1883
+prefix remote
+save
+```
+
+Other commands: `id`, `user`, `mqttpass`, `show` (passwords masked), `clear`, `help`.
+Values are stored unencrypted in flash.
+
+Or use the script, which prompts for passwords so they stay out of shell history
+and auto-detects the port when one USB serial device is attached:
+
+```sh
+uv run extras/configure.py --ssid studio-wifi --host 192.168.1.10 --prefix remote
+# options: --port, --broker-port, --client-id, --user, --clear, --no-save, -v
+```
+
+Without `uv`: `pip install pyserial && python3 extras/configure.py ...`.
+Settings you don't pass keep their stored values.
+
 ## ESP-IDF (native, no Arduino core)
 
 The repository root is also an ESP-IDF component (IDF 5.0+) with a backend

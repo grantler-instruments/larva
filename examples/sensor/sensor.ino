@@ -1,5 +1,5 @@
 #include <MqttMidi.h>
-#include "credentials.h"
+#include <MqttMidiSettings.h>
 
 // Potentiometer on an ADC pin → MIDI CC 1 (mod wheel).
 // Button on a digital pin (active low, internal pull-up) → note 60 (C4).
@@ -21,14 +21,7 @@ constexpr int ANALOG_MAX = 1023;
 
 MqttMidi MIDI;
 
-const MqttMidiConfig config = {
-    WIFI_SSID,
-    WIFI_PASSWORD,
-    MQTT_BROKER_HOST,
-    MQTT_BROKER_PORT,
-    MQTT_TOPIC_PREFIX,
-    MQTT_CLIENT_ID,
-};
+MqttMidiSettings settings;
 
 int lastCcValue = -1;
 bool lastButtonPressed = false;
@@ -52,7 +45,12 @@ void setup() {
   MIDI.setHandleConnect(onMqttConnect);
   MIDI.setHandleDisconnect(onMqttDisconnect);
 
-  if (!MIDI.begin(config)) {
+  // Settings come from flash; set them over serial (115200 baud), e.g.:
+  //   ssid studio-wifi / pass secret / host 192.168.1.10 / prefix remote / save
+  if (!settings.load() || !settings.complete()) {
+    Serial.println("Not configured. Send settings over serial:");
+    settings.printHelp(Serial);
+  } else if (!MIDI.begin(settings.config())) {
     Serial.println("Invalid MQTT MIDI configuration");
   }
 }
@@ -97,6 +95,7 @@ void pollButton() {
 }
 
 void loop() {
+  settings.handleSerial(Serial);
   MIDI.loop();
   pollPotentiometer();
   pollButton();

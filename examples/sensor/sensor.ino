@@ -45,12 +45,10 @@ void setup() {
   MIDI.setHandleConnect(onMqttConnect);
   MIDI.setHandleDisconnect(onMqttDisconnect);
 
-  // Settings come from flash; set them over serial (115200 baud), e.g.:
-  //   ssid studio-wifi / pass secret / host 192.168.1.10 / prefix remote / save
-  if (!settings.load() || !settings.complete()) {
-    Serial.println("Not configured. Send settings over serial:");
-    settings.printHelp(Serial);
-  } else if (!MIDI.begin(settings.config())) {
+  // Settings live in flash. Open the serial monitor (115200 baud) and press
+  // Enter to start the setup wizard, or send "setup" to change them later.
+  settings.load();
+  if (settings.complete() && !MIDI.begin(settings.config())) {
     Serial.println("Invalid MQTT MIDI configuration");
   }
 }

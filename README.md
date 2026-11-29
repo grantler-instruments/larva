@@ -2,8 +2,15 @@
 
 > **Status:** Untested and still very much a work in progress.
 
-An Arduino MIDI-first client for MQTT MIDI. It subscribes to `{prefix}/in/...`
-and publishes device events on `{prefix}/out/...`.
+An Arduino MIDI-first client for [mqtt-midi](https://github.com/grantler-instruments/mqtt-midi).
+It publishes on `{prefix}/out/...` and listens on both:
+
+- `{prefix}/in/...`: commands, e.g. from a web controller using mqtt-midi's `send*`
+- `{prefix}/out/...`: events from MIDI sources such as bridges (what mqtt-midi
+  listeners receive by default)
+
+Because the device also hears `out`, don't re-send a received message on the
+same prefix from inside a handler, or it will loop.
 
 ## ESP32 / ESP8266
 
@@ -43,8 +50,9 @@ MQTT client loop so calling `send*` inside a callback is safe.
 
 ### Configure over serial
 
-Instead of hard-coding credentials, use `MqttMidiSettings` to store them in
-flash (NVS on ESP32, EEPROM on ESP8266) and set them from the serial monitor:
+Instead of hard-coding credentials, use `MqttMidiSettings`. It stores them in
+flash (NVS on ESP32, EEPROM on ESP8266) and comes with a setup wizard on the
+serial monitor:
 
 ```cpp
 #include <MqttMidi.h>
@@ -55,10 +63,9 @@ MqttMidiSettings settings;
 
 void setup() {
   Serial.begin(115200);
-  if (settings.load() && settings.complete()) {
+  settings.load();
+  if (settings.complete()) {
     MIDI.begin(settings.config());
-  } else {
-    settings.printHelp(Serial);
   }
 }
 
@@ -68,30 +75,24 @@ void loop() {
 }
 ```
 
-Send one command per line (newline line ending), then `save`, which stores the settings and restarts:
+Open the serial monitor at 115200 baud with a newline line ending. An
+unconfigured device prints `Press Enter to start setup` every few seconds;
+press Enter and answer the questions:
 
 ```
-ssid studio-wifi
-pass wifi-password
-host 192.168.1.10
-port 1883
-prefix remote
-save
+Wi-Fi SSID [none]: studio-wifi
+Wi-Fi password [none]: ****
+MQTT broker host: 192.168.1.10
+MQTT broker port [1883]:
+Topic prefix: remote
+MQTT client id [mqtt-midi-arduino]:
+MQTT username [none]:
+Save and restart? [y/n]: y
 ```
 
-Other commands: `id`, `user`, `mqttpass`, `show` (passwords masked), `clear`, `help`.
-Values are stored unencrypted in flash.
-
-Or use the script, which prompts for passwords so they stay out of shell history
-and auto-detects the port when one USB serial device is attached:
-
-```sh
-uv run extras/configure.py --ssid studio-wifi --host 192.168.1.10 --prefix remote
-# options: --port, --broker-port, --client-id, --user, --clear, --no-save, -v
-```
-
-Without `uv`: `pip install pyserial && python3 extras/configure.py ...`.
-Settings you don't pass keep their stored values.
+Enter keeps the value in brackets, `-` clears an optional one. Send `setup` to
+run the wizard again, `show` to print the settings (passwords masked), `clear`
+to erase them. Values are stored unencrypted in flash.
 
 ## ESP-IDF (native, no Arduino core)
 

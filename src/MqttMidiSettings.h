@@ -1,20 +1,16 @@
 #pragma once
 
-// Persistent device settings for MqttMidi, configured over a serial line.
+// Persistent device settings for MqttMidi with an interactive serial setup wizard.
 //
-// Commands (one per line, value is the rest of the line):
-//   ssid <name>        Wi-Fi network
-//   pass <password>    Wi-Fi password
-//   host <host>        MQTT broker host
-//   port <number>      MQTT broker port (default 1883)
-//   prefix <prefix>    topic prefix
-//   id <client-id>     MQTT client id
-//   user <name>        MQTT username (empty to clear)
-//   mqttpass <pass>    MQTT password (empty to clear)
-//   show               print settings (passwords masked)
-//   save               store settings in flash and restart
-//   clear              erase stored settings and restart
-//   help               list commands
+// Open the serial monitor (newline or CR+LF line ending). An unconfigured
+// device keeps printing a hint; press Enter to start the wizard. It asks for
+// each setting in turn, then saves to flash and restarts.
+//
+// Commands outside the wizard:
+//   setup   run the wizard (Enter keeps a value, '-' clears optional values)
+//   show    print settings (passwords masked)
+//   clear   erase stored settings and restart
+//   help    list commands
 //
 // Settings are stored unencrypted in flash (NVS on ESP32, EEPROM on ESP8266).
 
@@ -35,8 +31,8 @@ class MqttMidiSettings {
   // Config pointing into this object's buffers; valid while this object lives.
   MqttMidiConfig config() const;
 
-  // Non-blocking: reads available characters, runs complete lines.
-  // Call every loop(). `save` and `clear` restart the device.
+  // Non-blocking: reads available characters and drives the wizard/commands.
+  // Call every loop().
   void handleSerial(Stream &stream);
 
   void printHelp(Print &out) const;
@@ -55,13 +51,39 @@ class MqttMidiSettings {
     char mqttPassword[65];
   };
 
+  enum class Step : uint8_t {
+    Idle,
+    Ssid,
+    WifiPassword,
+    Host,
+    Port,
+    Prefix,
+    ClientId,
+    Username,
+    MqttPassword,
+    Confirm,
+  };
+
   static constexpr uint32_t kMagic = 0x4c525631;  // "LRV1"
   static constexpr size_t kLineBufferSize = 96;
+  static constexpr uint32_t kHintIntervalMs = 5000;
 
   Data data_ = defaults();
+  Data draft_ = defaults();
+  Step step_ = Step::Idle;
   char line_[kLineBufferSize] = {};
   size_t lineLength_ = 0;
+  bool lineOverflow_ = false;
+  bool lastWasCr_ = false;
+  uint32_t lastHintMs_ = 0;
+  bool hintShown_ = false;
 
   static Data defaults();
-  void runCommand(char *line, Print &out);
+  static void printData(const Data &data, Print &out);
+  void handleLine(char *line, Print &out);
+  void runCommand(const char *line, Print &out);
+  void startWizard(Print &out);
+  void prompt(Print &out) const;
+  void answer(char *line, Print &out);
+  void advance(Print &out);
 };

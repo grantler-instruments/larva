@@ -196,15 +196,13 @@ void MqttMidi::handleEvent(esp_mqtt_event_handle_t event) {
 }
 
 void MqttMidi::subscribeToMidiTopics() {
-  static constexpr const char *kTopics[] = {
-      "noteon/#", "noteoff/#", "cc/#", "program/#", "pitchbend/#",
-      "clock",    "start",     "stop", "continue",
-  };
   char topic[kTopicBufferSize];
-  for (const char *suffix : kTopics) {
-    const int written = snprintf(topic, sizeof(topic), "%s/in/%s", config_.topicPrefix, suffix);
-    if (written > 0 && static_cast<size_t>(written) < sizeof(topic)) {
-      esp_mqtt_client_subscribe(client_, topic, 0);
+  for (const char *direction : mqtt_midi::kListenDirections) {
+    for (const char *suffix : mqtt_midi::kListenSuffixes) {
+      const int written = snprintf(topic, sizeof(topic), "%s/%s/%s", config_.topicPrefix, direction, suffix);
+      if (written > 0 && static_cast<size_t>(written) < sizeof(topic)) {
+        esp_mqtt_client_subscribe(client_, topic, 0);
+      }
     }
   }
 }

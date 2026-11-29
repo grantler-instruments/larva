@@ -11,8 +11,9 @@ void onNoteOn(byte channel, byte note, byte velocity) {
   Serial.printf("Note on: channel=%u note=%u velocity=%u\n", channel, note, velocity);
   // render sounds, or turn on leds, or whatever
 
-  // Events received from remote/in/... are emitted on remote/out/....
-  // MIDI.sendNoteOn(note, velocity, channel);
+  // The device listens on {prefix}/in/... and {prefix}/out/... and sends on
+  // {prefix}/out/.... Don't echo received notes back with sendNoteOn on the
+  // same prefix: the device would hear its own message and loop.
 }
 
 void onMqttConnect() {
@@ -30,12 +31,10 @@ void setup() {
   MIDI.setHandleConnect(onMqttConnect);
   MIDI.setHandleDisconnect(onMqttDisconnect);
 
-  // Settings come from flash; set them over serial (115200 baud), e.g.:
-  //   ssid studio-wifi / pass secret / host 192.168.1.10 / prefix remote / save
-  if (!settings.load() || !settings.complete()) {
-    Serial.println("Not configured. Send settings over serial:");
-    settings.printHelp(Serial);
-  } else if (!MIDI.begin(settings.config())) {
+  // Settings live in flash. Open the serial monitor (115200 baud) and press
+  // Enter to start the setup wizard, or send "setup" to change them later.
+  settings.load();
+  if (settings.complete() && !MIDI.begin(settings.config())) {
     Serial.println("Invalid MQTT MIDI configuration");
   }
 }

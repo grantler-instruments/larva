@@ -71,19 +71,37 @@ inline bool decodeSevenBit(const uint8_t *payload, size_t length, uint8_t &out) 
   return true;
 }
 
-// Parse an inbound device topic: "{prefix}/in/..."
+// Directions the device listens on. "in" carries commands to the device
+// (mqtt-midi send* default); "out" carries events from MIDI sources such as
+// mqtt-midi bridges (mqtt-midi listener default). Listening on both lets the
+// device be played by web controllers and follow bridges alike.
+constexpr const char *kListenDirections[] = {"in", "out"};
+
+// Topic suffixes subscribed under "{prefix}/{direction}/".
+constexpr const char *kListenSuffixes[] = {
+    "noteon/#", "noteoff/#", "cc/#", "program/#", "pitchbend/#",
+    "clock",    "start",     "stop", "continue",
+};
+
+// Parse an inbound topic: "{prefix}/in/..." or "{prefix}/out/..."
 inline bool parseInboundTopic(const char *prefix, const char *topic, ParsedTopic &event) {
   if (!prefix || !prefix[0] || !topic) {
     return false;
   }
 
   const size_t prefixLen = strlen(prefix);
-  if (strncmp(topic, prefix, prefixLen) != 0 || topic[prefixLen] != '/' ||
-      strncmp(topic + prefixLen + 1, "in/", 3) != 0) {
+  if (strncmp(topic, prefix, prefixLen) != 0 || topic[prefixLen] != '/') {
     return false;
   }
 
-  const char *path = topic + prefixLen + 4;  // skip "{prefix}/in/"
+  const char *path = topic + prefixLen + 1;
+  if (strncmp(path, "in/", 3) == 0) {
+    path += 3;
+  } else if (strncmp(path, "out/", 4) == 0) {
+    path += 4;
+  } else {
+    return false;
+  }
   int channel = 0;
   int first = 0;
   int consumed = 0;

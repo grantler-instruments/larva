@@ -169,16 +169,15 @@ void MqttMidi::connectMqtt() {
 }
 
 void MqttMidi::subscribeToMidiTopics() {
-  const String base = String(config_.topicPrefix) + "/in/";
-  mqtt_.subscribe((base + "noteon/#").c_str());
-  mqtt_.subscribe((base + "noteoff/#").c_str());
-  mqtt_.subscribe((base + "cc/#").c_str());
-  mqtt_.subscribe((base + "program/#").c_str());
-  mqtt_.subscribe((base + "pitchbend/#").c_str());
-  mqtt_.subscribe((base + "clock").c_str());
-  mqtt_.subscribe((base + "start").c_str());
-  mqtt_.subscribe((base + "stop").c_str());
-  mqtt_.subscribe((base + "continue").c_str());
+  char topic[kTopicBufferSize];
+  for (const char *direction : mqtt_midi::kListenDirections) {
+    for (const char *suffix : mqtt_midi::kListenSuffixes) {
+      const int written = snprintf(topic, sizeof(topic), "%s/%s/%s", config_.topicPrefix, direction, suffix);
+      if (written > 0 && static_cast<size_t>(written) < sizeof(topic)) {
+        mqtt_.subscribe(topic);
+      }
+    }
+  }
 }
 
 bool MqttMidi::publish(const char *kind, byte channel, int first, const uint8_t *payload,

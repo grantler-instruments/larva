@@ -128,8 +128,8 @@ TEST_CASE("rejects invalid inbound topics", "[midi][topics]") {
     REQUIRE_FALSE(mqtt_midi::parseInboundTopic(kPrefix, "other/in/cc/1/7", event));
   }
 
-  SECTION("outbound direction") {
-    REQUIRE_FALSE(mqtt_midi::parseInboundTopic(kPrefix, "remote/out/cc/1/7", event));
+  SECTION("unknown direction") {
+    REQUIRE_FALSE(mqtt_midi::parseInboundTopic(kPrefix, "remote/up/cc/1/7", event));
   }
 
   SECTION("invalid channel") {
@@ -240,4 +240,17 @@ TEST_CASE("decodes inbound messages", "[midi][inbound]") {
     const uint8_t valid[] = {1};
     REQUIRE_FALSE(mqtt_midi::decodeInbound(kPrefix, "other/in/cc/1/7", valid, 1, event));
   }
+}
+
+TEST_CASE("accepts both in and out directions", "[midi][topics]") {
+  auto fromOut = mustParse("remote/out/noteon/1/60");
+  REQUIRE(fromOut.type == EventType::NoteOn);
+  REQUIRE(fromOut.channel == 1);
+  REQUIRE(fromOut.first == 60);
+  REQUIRE(mustParse("remote/out/clock").type == EventType::Clock);
+
+  ParsedTopic event{};
+  REQUIRE_FALSE(mqtt_midi::parseInboundTopic(kPrefix, "remote/sideways/noteon/1/60", event));
+  REQUIRE_FALSE(mqtt_midi::parseInboundTopic(kPrefix, "remote/outx/noteon/1/60", event));
+  REQUIRE_FALSE(mqtt_midi::parseInboundTopic(kPrefix, "remote/noteon/1/60", event));
 }
